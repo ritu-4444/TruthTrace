@@ -10,7 +10,7 @@ CORS(app)
 db_config = {
     'host': 'localhost',
     'user': 'root',
-    'password': 'Csecore#1',   # ← CHANGE THIS
+    'password': 'YOUR_PASSWORD',   
     'database': 'truthtrace_db'
 }
 
