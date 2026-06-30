@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TruthTrace – Fake News Traceability</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #070B14;
+    --surface:  #0E1523;
+    --glass:    rgba(255,255,255,0.04);
+    --border:   rgba(99,130,255,0.18);
+    --accent1:  #5B7FFF;
+    --accent2:  #FF4F6A;
+    --accent3:  #00E5C3;
+    --text:     #E8EDF8;
+    --muted:    #6B7A99;
+    --green:    #22D17A;
+    --yellow:   #F5C542;
+    --red:      #FF4F6A;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* ── Background mesh ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 20%, rgba(91,127,255,.12) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 60% at 80% 80%, rgba(255,79,106,.10) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(0,229,195,.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 0 2rem;
+    height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(7,11,20,.85);
+    backdrop-filter: blur(24px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 1.5rem;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+  .nav-links { display: flex; gap: 2rem; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: .9rem;
+    font-weight: 500; transition: color .2s;
+    cursor: pointer;
+  }
+  .nav-links a:hover, .nav-links a.active { color: var(--text); }
+
+  /* ── LAYOUT ── */
+  main { position: relative; z-index: 1; padding-top: 64px; }
+  section { display: none; }
+  section.active { display: block; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 1.5rem; }
+
+  /* ── HERO ── */
+  #home {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center;
+    min-height: calc(100vh - 64px);
+    gap: 1.2rem;
+    padding: 3rem 1.5rem;
+  }
+  .tag {
+    display: inline-block;
+    padding: .35rem .9rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: .78rem; font-weight: 500; color: var(--accent3);
+    letter-spacing: .05em; text-transform: uppercase;
+    background: rgba(0,229,195,.08);
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.4rem, 6vw, 4.2rem);
+    font-weight: 800; line-height: 1.08;
+    letter-spacing: -1.5px;
+  }
+  h1 span { background: linear-gradient(90deg, var(--accent1), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .subtitle { color: var(--muted); font-size: 1.1rem; max-width: 500px; line-height: 1.7; }
+  .hero-btns { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+  .btn-primary {
+    padding: .75rem 2rem; border-radius: 12px; font-size: .95rem; font-weight: 600;
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    color: white; border: none; cursor: pointer; transition: opacity .2s, transform .2s;
+  }
+  .btn-primary:hover { opacity: .88; transform: translateY(-1px); }
+  .btn-ghost {
+    padding: .75rem 2rem; border-radius: 12px; font-size: .95rem; font-weight: 600;
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border); cursor: pointer; transition: background .2s;
+  }
+  .btn-ghost:hover { background: var(--glass); }
+
+  /* stat cards on hero */
+  .stat-row { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin-top: .5rem; }
+  .stat-chip {
+    background: var(--glass); border: 1px solid var(--border);
+    border-radius: 16px; padding: .8rem 1.4rem; text-align: center;
+    min-width: 110px;
+  }
+  .stat-chip .num { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 700; }
+  .stat-chip .lbl { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: .2rem; }
+
+  /* ── ANALYZER ── */
+  #analyzer { padding: 4rem 0; }
+  #analyzer h2, #articles h2, #sources h2, #add h2 {
+    font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 700;
+    margin-bottom: 2rem; letter-spacing: -0.5px;
+  }
+  .glass-box {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+  }
+  textarea {
+    width: 100%; min-height: 140px; resize: vertical;
+    background: rgba(255,255,255,.04); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: .95rem; padding: 1rem; outline: none;
+    transition: border-color .2s;
+  }
+  textarea:focus { border-color: var(--accent1); }
+  textarea::placeholder { color: var(--muted); }
+  .analyze-btn {
+    margin-top: 1.2rem;
+    padding: .85rem 2.5rem; font-size: 1rem; font-weight: 600;
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    color: white; border: none; border-radius: 12px; cursor: pointer;
+    transition: opacity .2s, transform .15s;
+  }
+  .analyze-btn:hover { opacity: .88; transform: translateY(-1px); }
+  .analyze-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+  /* result card */
+  #result { display: none; margin-top: 2rem; }
+  .result-grid { display: grid; grid-template-columns: auto 1fr; gap: 2.5rem; align-items: start; }
+  @media(max-width:600px){ .result-grid { grid-template-columns: 1fr; } }
+
+  .score-ring {
+    width: 180px; height: 180px; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    border-width: 18px; border-style: solid;
+    flex-shrink: 0;
+  }
+  .score-ring .num { font-size: 3.2rem; font-weight: 800; line-height: 1; }
+  .score-ring .unit { font-size: .75rem; color: var(--muted); }
+  .ring-high   { border-color: var(--green);  color: var(--green); }
+  .ring-medium { border-color: var(--yellow); color: var(--yellow); }
+  .ring-low    { border-color: var(--red);    color: var(--red); }
+
+  .result-details { display: flex; flex-direction: column; gap: .85rem; }
+  .result-details .row-item { display: flex; flex-direction: column; gap: .2rem; }
+  .result-details .label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .result-details .value { font-size: 1rem; font-weight: 500; }
+  .badge {
+    display: inline-block; padding: .25rem .7rem; border-radius: 999px;
+    font-size: .78rem; font-weight: 600; letter-spacing: .04em;
+  }
+  .badge-verified { background: rgba(34,209,122,.15); color: var(--green); border: 1px solid rgba(34,209,122,.3); }
+  .badge-fake     { background: rgba(255,79,106,.15);  color: var(--red);   border: 1px solid rgba(255,79,106,.3); }
+  .badge-unverified { background: rgba(245,197,66,.12); color: var(--yellow); border: 1px solid rgba(245,197,66,.3); }
+
+  .trace-bar-wrap { margin-top: .4rem; }
+  .trace-bar-bg { background: rgba(255,255,255,.08); border-radius: 999px; height: 8px; overflow: hidden; }
+  .trace-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent1), var(--accent3)); transition: width 1s ease; }
+  .not-found-note { font-size: .82rem; color: var(--yellow); margin-top: .5rem; }
+
+  /* ── TABLES (articles / sources) ── */
+  #articles, #sources { padding: 4rem 0; }
+  .table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  thead { background: rgba(91,127,255,.12); }
+  thead th { padding: .9rem 1.2rem; text-align: left; color: var(--accent1); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+  tbody tr { border-top: 1px solid rgba(255,255,255,.05); transition: background .15s; }
+  tbody tr:hover { background: rgba(255,255,255,.04); }
+  tbody td { padding: .85rem 1.2rem; color: var(--text); vertical-align: middle; }
+  .score-pill {
+    display: inline-block; padding: .2rem .65rem; border-radius: 999px;
+    font-size: .78rem; font-weight: 600;
+  }
+  .pill-high   { background: rgba(34,209,122,.15);  color: var(--green); }
+  .pill-medium { background: rgba(245,197,66,.12);  color: var(--yellow); }
+  .pill-low    { background: rgba(255,79,106,.15);  color: var(--red); }
+
+  /* ── ADD ARTICLE FORM ── */
+  #add { padding: 4rem 0; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media(max-width:600px){ .form-grid { grid-template-columns: 1fr; } }
+  .form-group { display: flex; flex-direction: column; gap: .5rem; }
+  .form-group label { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 500; }
+  .form-group input, .form-group select {
+    background: rgba(255,255,255,.04); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: .92rem;
+    padding: .7rem 1rem; outline: none; transition: border-color .2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--accent1); }
+  .form-group select option { background: #0E1523; }
+  #add-msg { margin-top: 1rem; font-size: .9rem; }
+
+  /* ── LOADING SPINNER ── */
+  .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.25); border-top-color: white; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── SECTION TRANSITIONS ── */
+  section.active { animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">🔍 TruthTrace</div>
+  <div class="nav-links">
+    <a onclick="showSection('home')" class="active" id="nav-home">Home</a>
+    <a onclick="showSection('analyzer')" id="nav-analyzer">Analyzer</a>
+    <a onclick="showSection('articles')" id="nav-articles">Articles</a>
+    <a onclick="showSection('sources')" id="nav-sources">Sources</a>
+    <a onclick="showSection('add')" id="nav-add">Add Article</a>
+    <a onclick="showSection('txlog')" id="nav-txlog">TX Log</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- HOME -->
+<section id="home" class="active">
+  <h1>Fake News <span>Traceability</span><br>&amp; Credibility Scoring</h1>
+  <p class="subtitle">Trace the source of any article, verify its credibility, and expose misinformation with real database-backed analysis.</p>
+  <div class="hero-btns">
+    <button class="btn-primary" onclick="showSection('analyzer')">Analyze an Article</button>
+    <button class="btn-ghost"   onclick="showSection('articles')">Browse Database</button>
+  </div>
+  <div class="stat-row" id="stat-row">
+    <div class="stat-chip"><div class="num" id="s-articles">—</div><div class="lbl">Articles</div></div>
+    <div class="stat-chip"><div class="num" id="s-sources">—</div><div class="lbl">Sources</div></div>
+    <div class="stat-chip"><div class="num" id="s-verified">—</div><div class="lbl">Verified</div></div>
+    <div class="stat-chip"><div class="num" id="s-fake">—</div><div class="lbl">Fake</div></div>
+    <div class="stat-chip"><div class="num" id="s-avg">—</div><div class="lbl">Avg Score</div></div>
+  </div>
+</section>
+
+<!-- ANALYZER -->
+<section id="analyzer">
+  <div class="container">
+    <h2>Credibility Analyzer</h2>
+    <div class="glass-box">
+      <textarea id="input_text" placeholder="Paste an article title or text here to check its credibility…"></textarea>
+      <div>
+        <button class="analyze-btn" id="analyzeBtn" onclick="analyze()">🔍 Analyze Credibility</button>
+      </div>
+    </div>
+
+    <div id="result" class="glass-box">
+      <div class="result-grid">
+        <div>
+          <div class="score-ring" id="score_ring">
+            <span class="num" id="score_num">—</span>
+            <span class="unit">/100</span>
+          </div>
+        </div>
+        <div class="result-details">
+          <div class="row-item">
+            <span class="label">Credibility</span>
+            <span class="value" id="cred_label" style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:700"></span>
+          </div>
+          <div class="row-item">
+            <span class="label">Source</span>
+            <span class="value" id="res_source"></span>
+          </div>
+          <div class="row-item">
+            <span class="label">Author</span>
+            <span class="value" id="res_author"></span>
+          </div>
+          <div class="row-item">
+            <span class="label">Matched Article</span>
+            <span class="value" id="res_article" style="font-size:.88rem;color:var(--muted)"></span>
+          </div>
+          <div class="row-item">
+            <span class="label">Fact Check Status</span>
+            <span id="res_fact"></span>
+          </div>
+          <div class="row-item">
+            <span class="label">Verified By</span>
+            <span class="value" id="res_verifiedby"></span>
+          </div>
+          <div class="row-item">
+            <span class="label">Traceability</span>
+            <div class="trace-bar-wrap">
+              <div style="display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:.3rem;">
+                <span id="res_trace_pct" style="font-weight:600"></span>
+              </div>
+              <div class="trace-bar-bg"><div class="trace-bar-fill" id="trace_fill" style="width:0%"></div></div>
+            </div>
+          </div>
+          <p id="notfound_note" class="not-found-note" style="display:none">⚠️ Article not found in database. Score reflects unknown/unverified source.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARTICLES -->
+<section id="articles">
+  <div class="container">
+    <h2>Article Database</h2>
+    <div class="table-wrap">
+      <table id="articles-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Title</th>
+            <th>Source</th>
+            <th>Date</th>
+            <th>Score</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="articles-body">
+          <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem;">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- SOURCES -->
+<section id="sources">
+  <div class="container">
+    <h2>Source Credibility Scores</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Domain</th>
+            <th>Country</th>
+            <th>Est. Year</th>
+            <th>Score</th>
+          </tr>
+        </thead>
+        <tbody id="sources-body">
+          <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem;">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ADD ARTICLE -->
+<section id="add">
+  <div class="container">
+    <h2>Add New Article</h2>
+    <div class="glass-box">
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Article Title *</label>
+          <input type="text" id="f-title" placeholder="Full article title">
+        </div>
+        <div class="form-group">
+          <label>Source Name *</label>
+          <input type="text" id="f-source" placeholder="e.g. The Hindu">
+        </div>
+        <div class="form-group">
+          <label>Domain</label>
+          <input type="text" id="f-domain" placeholder="e.g. thehindu.com">
+        </div>
+        <div class="form-group">
+          <label>Author Name *</label>
+          <input type="text" id="f-author" placeholder="Author full name">
+        </div>
+        <div class="form-group">
+          <label>Author Affiliation</label>
+          <input type="text" id="f-affiliation" placeholder="e.g. News Desk">
+        </div>
+        <div class="form-group">
+          <label>Country</label>
+          <input type="text" id="f-country" placeholder="e.g. India">
+        </div>
+        <div class="form-group">
+          <label>Publish Date</label>
+          <input type="date" id="f-date">
+        </div>
+        <div class="form-group">
+          <label>Fact Check Status</label>
+          <select id="f-status">
+            <option value="Unverified">Unverified</option>
+            <option value="Verified">Verified</option>
+            <option value="Fake">Fake</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Verified By</label>
+          <input type="text" id="f-verifiedby" placeholder="e.g. Editorial Team">
+        </div>
+      </div>
+      <div style="margin-top:1.5rem">
+        <button class="analyze-btn" onclick="addArticle()">➕ Add Article</button>
+      </div>
+      <p id="add-msg"></p>
+    </div>
+  </div>
+</section>
+
+<!-- TX LOG -->
+<section id="txlog">
+  <div class="container">
+    <h2>Transaction Log</h2>
+    <p style="color:var(--muted);margin-bottom:1.5rem;font-size:.9rem">
+      Shows all FactCheck records — each row was written inside an ACID transaction with row-level locking (InnoDB FOR UPDATE).
+    </p>
+
+    <!-- ACID explainer chips -->
+    <div style="display:flex;gap:.8rem;flex-wrap:wrap;margin-bottom:2rem">
+      <div class="glass-box" style="padding:.7rem 1.2rem;display:flex;align-items:center;gap:.6rem;border-radius:12px">
+        <span style="color:var(--accent1);font-weight:700;font-family:'Syne',sans-serif">A</span>
+        <span style="font-size:.82rem"><b>Atomicity</b> — all inserts commit or all rollback</span>
+      </div>
+      <div class="glass-box" style="padding:.7rem 1.2rem;display:flex;align-items:center;gap:.6rem;border-radius:12px">
+        <span style="color:var(--accent3);font-weight:700;font-family:'Syne',sans-serif">C</span>
+        <span style="font-size:.82rem"><b>Consistency</b> — FK constraints enforced</span>
+      </div>
+      <div class="glass-box" style="padding:.7rem 1.2rem;display:flex;align-items:center;gap:.6rem;border-radius:12px">
+        <span style="color:var(--yellow);font-weight:700;font-family:'Syne',sans-serif">I</span>
+        <span style="font-size:.82rem"><b>Isolation</b> — FOR UPDATE row-level lock</span>
+      </div>
+      <div class="glass-box" style="padding:.7rem 1.2rem;display:flex;align-items:center;gap:.6rem;border-radius:12px">
+        <span style="color:var(--green);font-weight:700;font-family:'Syne',sans-serif">D</span>
+        <span style="font-size:.82rem"><b>Durability</b> — InnoDB write-ahead log</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Check ID</th>
+            <th>Article Title</th>
+            <th>Status</th>
+            <th>Verified By</th>
+            <th>Date</th>
+            <th>Update</th>
+          </tr>
+        </thead>
+        <tbody id="txlog-body">
+          <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+// ── Navigation ──
+function showSection(id) {
+  document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+
+  if (id === 'articles')  loadArticles();
+  if (id === 'sources')   loadSources();
+  if (id === 'txlog')     loadTxLog();
+}
+
+// ── Stats on home ──
+async function loadStats() {
+  try {
+    const r = await fetch('/api/stats');
+    const d = await r.json();
+    document.getElementById('s-articles').textContent = d.total_articles;
+    document.getElementById('s-sources').textContent  = d.total_sources;
+    document.getElementById('s-verified').textContent = d.verified;
+    document.getElementById('s-fake').textContent     = d.fake;
+    document.getElementById('s-avg').textContent      = d.avg_score;
+  } catch(e) { console.error(e); }
+}
+loadStats();
+
+// ── Analyze ──
+async function analyze() {
+  const text = document.getElementById('input_text').value.trim();
+  if (!text) return alert("Please enter some text!");
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Analyzing…';
+
+  try {
+    const res  = await fetch('/analyze', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({text})
+    });
+    const data = await res.json();
+    if (data.error) { alert("Error: " + data.error); return; }
+
+    // score ring
+    const ring = document.getElementById('score_ring');
+    ring.className = 'score-ring ' + (data.score >= 80 ? 'ring-high' : data.score >= 55 ? 'ring-medium' : 'ring-low');
+    document.getElementById('score_num').textContent = data.score;
+
+    // cred label colour
+    const cl = document.getElementById('cred_label');
+    cl.textContent = data.credibility.toUpperCase() + ' CREDIBILITY';
+    cl.style.color = data.score >= 80 ? 'var(--green)' : data.score >= 55 ? 'var(--yellow)' : 'var(--red)';
+
+    document.getElementById('res_source').textContent      = data.source + (data.domain !== '—' ? '  (' + data.domain + ')' : '');
+    document.getElementById('res_author').textContent      = data.author;
+    document.getElementById('res_article').textContent     = data.article;
+    document.getElementById('res_verifiedby').textContent  = data.verified_by;
+
+    // fact badge
+    const fb = document.getElementById('res_fact');
+    const cls = data.fact_status === 'Verified' ? 'badge-verified' : data.fact_status === 'Fake' ? 'badge-fake' : 'badge-unverified';
+    fb.innerHTML = `<span class="badge ${cls}">${data.fact_status}</span>`;
+
+    // trace bar
+    document.getElementById('res_trace_pct').textContent = data.traceability + '% Traceable';
+    setTimeout(() => document.getElementById('trace_fill').style.width = data.traceability + '%', 100);
+
+    // not-found note
+    document.getElementById('notfound_note').style.display = data.found ? 'none' : 'block';
+
+    document.getElementById('result').style.display = 'block';
+    document.getElementById('result').scrollIntoView({behavior:'smooth', block:'nearest'});
+  } catch(e) {
+    alert("Could not connect to server. Make sure Flask is running.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔍 Analyze Credibility';
+  }
+}
+
+// ── Articles table ──
+async function loadArticles() {
+  const tbody = document.getElementById('articles-body');
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:2rem;">Loading…</td></tr>';
+  try {
+    const r = await fetch('/api/articles');
+    const rows = await r.json();
+    if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:2rem;">No articles found.</td></tr>'; return; }
+    tbody.innerHTML = rows.map((a,i) => {
+      const s = parseFloat(a.Score);
+      const pillCls = s >= 80 ? 'pill-high' : s >= 55 ? 'pill-medium' : 'pill-low';
+      const badgeCls = a.FactStatus === 'Verified' ? 'badge-verified' : a.FactStatus === 'Fake' ? 'badge-fake' : 'badge-unverified';
+      return `<tr>
+        <td style="color:var(--muted)">${i+1}</td>
+        <td style="max-width:300px">${a.Title}</td>
+        <td>${a.Source}</td>
+        <td style="color:var(--muted);white-space:nowrap">${a.PublishDate}</td>
+        <td><span class="score-pill ${pillCls}">${s}/100</span></td>
+        <td><span class="badge ${badgeCls}">${a.FactStatus}</span></td>
+        <td>
+          <button onclick="deleteArticle(${a.ArticleID})"
+            style="background:rgba(255,79,106,.15);color:var(--red);border:1px solid rgba(255,79,106,.3);
+                   border-radius:8px;padding:.25rem .7rem;font-size:.75rem;cursor:pointer;">
+            Delete
+          </button>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch(e) { tbody.innerHTML = '<tr><td colspan="7" style="color:var(--red);padding:2rem;text-align:center;">Failed to load. Is Flask running?</td></tr>'; }
+}
+
+// ── Delete Article ──
+async function deleteArticle(id) {
+  if (!confirm(`Delete Article #${id}? This also removes its FactCheck record (transaction with rollback).`)) return;
+  try {
+    const r = await fetch('/api/delete_article', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({article_id:id})});
+    const d = await r.json();
+    if (d.success) { loadArticles(); }
+    else alert('Error: ' + d.error);
+  } catch(e) { alert('Connection error'); }
+}
+
+// ── TX Log ──
+async function loadTxLog() {
+  const tbody = document.getElementById('txlog-body');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">Loading…</td></tr>';
+  try {
+    const r = await fetch('/api/transaction_log');
+    const rows = await r.json();
+    tbody.innerHTML = rows.map(r => {
+      const bc = r.Status === 'Verified' ? 'badge-verified' : r.Status === 'Fake' ? 'badge-fake' : 'badge-unverified';
+      return `<tr>
+        <td style="color:var(--muted)">${r.CheckID}</td>
+        <td style="max-width:300px;font-size:.85rem">${r.Title}</td>
+        <td><span class="badge ${bc}">${r.Status}</span></td>
+        <td style="color:var(--muted)">${r.VerifiedBy || '—'}</td>
+        <td style="color:var(--muted);white-space:nowrap">${r.VerificationDate}</td>
+        <td>
+          <select onchange="updateFC(${r.CheckID - r.CheckID + r.CheckID}, this)"
+            data-article-id="${r.CheckID}"
+            style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.25rem .5rem;font-size:.78rem;cursor:pointer">
+            <option value="">Change…</option>
+            <option value="Verified">✅ Verified</option>
+            <option value="Fake">❌ Fake</option>
+            <option value="Unverified">⏳ Unverified</option>
+          </select>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--red);text-align:center;padding:2rem">Failed to load.</td></tr>';
+  }
+}
+
+// ── Update FactCheck via EXCLUSIVE LOCK transaction ──
+async function updateFC(checkId, sel) {
+  const newStatus = sel.value;
+  if (!newStatus) return;
+  // get article_id from data attribute
+  const articleId = parseInt(sel.dataset.articleId);
+  try {
+    const r = await fetch('/api/update_factcheck', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({article_id: articleId, status: newStatus, verified_by: 'Admin'})
+    });
+    const d = await r.json();
+    if (d.success) {
+      alert(`✅ Transaction committed! Article #${d.article_id} → ${d.new_status}`);
+      loadTxLog();
+    } else {
+      alert('❌ Transaction rolled back: ' + d.error);
+    }
+  } catch(e) { alert('Connection error'); }
+  sel.value = '';
+}
+
+// ── Sources table ──
+async function loadSources() {
+  const tbody = document.getElementById('sources-body');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem;">Loading…</td></tr>';
+  try {
+    const r = await fetch('/api/sources');
+    const rows = await r.json();
+    tbody.innerHTML = rows.map((s,i) => {
+      const sc = parseFloat(s.Score);
+      const pillCls = sc >= 80 ? 'pill-high' : sc >= 55 ? 'pill-medium' : 'pill-low';
+      return `<tr>
+        <td style="color:var(--muted)">${i+1}</td>
+        <td style="font-weight:500">${s.Name}</td>
+        <td style="color:var(--muted)">${s.Domain || '—'}</td>
+        <td>${s.Country || '—'}</td>
+        <td style="color:var(--muted)">${s.EstablishedYear || '—'}</td>
+        <td><span class="score-pill ${pillCls}">${sc}/100</span></td>
+      </tr>`;
+    }).join('');
+  } catch(e) { tbody.innerHTML = '<tr><td colspan="6" style="color:var(--red);padding:2rem;text-align:center;">Failed to load. Is Flask running?</td></tr>'; }
+}
+
+// ── Add Article ──
+async function addArticle() {
+  const title = document.getElementById('f-title').value.trim();
+  const src   = document.getElementById('f-source').value.trim();
+  const auth  = document.getElementById('f-author').value.trim();
+  if (!title || !src || !auth) return alert("Title, Source and Author are required.");
+
+  const payload = {
+    title,
+    source:       src,
+    domain:       document.getElementById('f-domain').value.trim(),
+    author:       auth,
+    affiliation:  document.getElementById('f-affiliation').value.trim(),
+    country:      document.getElementById('f-country').value.trim(),
+    publish_date: document.getElementById('f-date').value || new Date().toISOString().slice(0,10),
+    status:       document.getElementById('f-status').value,
+    verified_by:  document.getElementById('f-verifiedby').value.trim() || 'System'
+  };
+
+  try {
+    const res  = await fetch('/api/add_article', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    const data = await res.json();
+    const msg  = document.getElementById('add-msg');
+    if (data.success) {
+      msg.style.color = 'var(--green)';
+      msg.textContent = `✅ Article #${data.article_id} added successfully!`;
+      ['f-title','f-source','f-domain','f-author','f-affiliation','f-country','f-date','f-verifiedby'].forEach(id => document.getElementById(id).value = '');
+    } else {
+      msg.style.color = 'var(--red)';
+      msg.textContent = '❌ Error: ' + (data.error || 'Unknown error');
+    }
+  } catch(e) {
+    document.getElementById('add-msg').textContent = '❌ Connection error.';
+  }
+}
+</script>
+</body>
+</html>
